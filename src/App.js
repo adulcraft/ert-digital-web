@@ -100,6 +100,15 @@ const {
       const [showLoginPin, setShowLoginPin] = useState(false);
       const [showStandbyInfo, setShowStandbyInfo] = useState(false);
       const [loginError, setLoginError] = useState('');
+      const [loginKodeRt, setLoginKodeRt] = useState(() => {
+        try { return localStorage.getItem('ert_digital_kode_rt_v3') || ''; } catch { return ''; }
+      });
+      const [activeRtId, setActiveRtId] = useState(() => {
+        try { return localStorage.getItem('ert_digital_rt_id_v3') || ''; } catch { return ''; }
+      });
+      const [activeRtInfo, setActiveRtInfo] = useState(null);
+      const [rtBlockedMsg, setRtBlockedMsg] = useState('');
+      const fbListenerRef = useRef(null);
 
       const [activeMenu, setActiveMenu] = useState('kas');
       const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -448,7 +457,7 @@ const {
         }
         try {
           if ('serviceWorker' in navigator) {
-            let reg = await navigator.serviceWorker.getRegistration('/E-RT-Digital/');
+            let reg = await navigator.serviceWorker.getRegistration('/ert-digital-web/');
             if (!reg) reg = await navigator.serviceWorker.getRegistration('./');
             if (!reg) reg = await navigator.serviceWorker.getRegistration();
             if (!reg) {
@@ -470,7 +479,7 @@ const {
                 data: {
                   url: /^https?:\/\//i.test(url || '')
                     ? url
-                    : 'https://rayanputraalmaher-sudo.github.io/E-RT-Digital/' + String(url || './').replace(/^\.\//, '')
+                    : 'https://adulcraft.github.io/ert-digital-web/' + String(url || './').replace(/^\.\//, '')
                 }
               });
               return;
@@ -589,9 +598,146 @@ const {
         }
       }, [isWarga, activeMenu]);
 
+      // --- MULTI-RT FIREBASE RTDB HELPERS ---
+      const hasFirebaseRtdb = () => typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length > 0;
+
+      const sanitizeForFirebase = (obj) => {
+        return JSON.parse(JSON.stringify(obj, (k, v) => (v === undefined ? null : v)));
+      };
+
+      const ensureFirebaseAuth = async () => {
+        if (!hasFirebaseRtdb() || !firebase.auth) return null;
+        const auth = firebase.auth();
+        if (auth.currentUser) return auth.currentUser;
+        try {
+          const cred = await auth.signInAnonymously();
+          return cred.user;
+        } catch (err) {
+          console.warn('Firebase Auth anonymous belum aktif:', err?.message || err);
+          return null;
+        }
+      };
+
+      const checkRtSubscription = (info) => {
+        if (!info) return 'Data RT tidak ditemukan.';
+        if (info.status_aktif === false) return 'Langganan RT ini sedang dinonaktifkan oleh Admin.';
+        if (info.masa_berlaku) {
+          const today = new Date().toISOString().slice(0, 10);
+          if (today > String(info.masa_berlaku).slice(0, 10)) {
+            return `Masa berlaku langganan RT berakhir pada ${info.masa_berlaku}. Silakan hubungi penyedia aplikasi untuk perpanjangan.`;
+          }
+        }
+        return '';
+      };
+
+      const mergeRemoteDb = (remoteData, rtInfo = null) => {
+        if (!remoteData) return;
+        setDb(prev => ({
+          ...prev,
+          ...remoteData,
+          users: Array.isArray(remoteData.users) && remoteData.users.length > 0 ? remoteData.users : prev.users,
+          warga: Array.isArray(remoteData.warga) ? remoteData.warga.map(w => ({ ...w, tanggal_lahir: normalizeDateInput(w.tanggal_lahir) })) : prev.warga,
+          laporan_warga: Array.isArray(remoteData.laporan_warga) ? remoteData.laporan_warga : [],
+          iuran: Array.isArray(remoteData.iuran) ? remoteData.iuran : [],
+          transaksi: Array.isArray(remoteData.transaksi) ? remoteData.transaksi : [],
+          surat: Array.isArray(remoteData.surat) ? remoteData.surat : [],
+          pengumuman: Array.isArray(remoteData.pengumuman) ? remoteData.pengumuman : [],
+          kegiatan: Array.isArray(remoteData.kegiatan) ? remoteData.kegiatan : [],
+          inventaris: Array.isArray(remoteData.inventaris) ? remoteData.inventaris : [],
+          tamu: Array.isArray(remoteData.tamu) ? remoteData.tamu : [],
+          pengaduan: Array.isArray(remoteData.pengaduan) ? remoteData.pengaduan : [],
+          tokens: Array.isArray(remoteData.tokens) ? remoteData.tokens : []
+        }));
+        if (Array.isArray(remoteData.settings) && remoteData.settings[0]) {
+          const rc = remoteData.settings[0];
+          setSettings(prev => ({
+            ...prev,
+            appName: rc.appName || prev.appName,
+            wilayah: rc.wilayah || (rtInfo?.nama_rt || prev.wilayah),
+            kodeSurat: rc.kodeSurat || prev.kodeSurat,
+            ketuaRt: rc.ketuaRt || (rtInfo?.nama_ketua || prev.ketuaRt),
+            bendaharaRt: rc.bendaharaRt || prev.bendaharaRt,
+            tarifIuran: rc.tarifIuran !== undefined && rc.tarifIuran !== '' ? Number(rc.tarifIuran) : prev.tarifIuran,
+            logoData: rc.logoData !== undefined ? rc.logoData : prev.logoData,
+            qrisData: rc.qrisData !== undefined ? rc.qrisData : prev.qrisData,
+            qrisMerchant: rc.qrisMerchant !== undefined ? rc.qrisMerchant : prev.qrisMerchant
+          }));
+        } else if (rtInfo?.nama_rt) {
+          setSettings(prev => ({
+            ...prev,
+            wilayah: rtInfo.nama_rt,
+            ketuaRt: rtInfo.nama_ketua || prev.ketuaRt
+          }));
+        }
+      };
+
+      const saveToFirebaseRt = async (rtId, nextDb) => {
+        if (!hasFirebaseRtdb() || !rtId) return false;
+        try {
+          await ensureFirebaseAuth();
+          await firebase.database().ref(`rt_data/${rtId}`).set(sanitizeForFirebase(nextDb));
+          return true;
+        } catch (err) {
+          console.warn('Gagal simpan Firebase RTDB:', err?.message || err);
+          return false;
+        }
+      };
+
+      // Listener real-time untuk RT yang sedang aktif
+      useEffect(() => {
+        if (!hasFirebaseRtdb() || !activeRtId) return;
+        let cancelled = false;
+        const dbRef = firebase.database().ref(`rt_data/${activeRtId}`);
+        const infoRef = firebase.database().ref(`rt_info/${activeRtId}`);
+
+        (async () => {
+          await ensureFirebaseAuth();
+          if (cancelled) return;
+          const infoSnap = await infoRef.once('value').catch(() => null);
+          const info = infoSnap && infoSnap.exists() ? infoSnap.val() : null;
+          if (info && !cancelled) {
+            setActiveRtInfo(info);
+            setRtBlockedMsg(checkRtSubscription(info));
+          }
+          const cb = (snap) => {
+            if (cancelled || isSavingRef.current) return;
+            if (snap && snap.exists()) {
+              mergeRemoteDb(snap.val(), info);
+              setSyncStatus('Firebase Live ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+            }
+          };
+          dbRef.on('value', cb);
+          fbListenerRef.current = { ref: dbRef, cb };
+        })();
+
+        return () => {
+          cancelled = true;
+          if (fbListenerRef.current) {
+            fbListenerRef.current.ref.off('value', fbListenerRef.current.cb);
+            fbListenerRef.current = null;
+          }
+        };
+      }, [activeRtId]);
+
       const pushDbSnapshot = async (nextDb, successMsg, notifInfo = null, pushPayload = null) => {
         if (notifInfo) {
           triggerBrowserNotif(notifInfo.title, notifInfo.body, notifInfo.url || './');
+        }
+        if (activeRtId && hasFirebaseRtdb()) {
+          isSavingRef.current = true;
+          lastSaveTimeRef.current = Date.now();
+          setSyncStatus('Menyimpan...');
+          const ok = await saveToFirebaseRt(activeRtId, nextDb);
+          if (ok) {
+            setSyncStatus('Firebase Live ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+            if (successMsg) notify(successMsg + ' (Tersinkron ke Firebase)');
+          } else {
+            setSyncStatus('Lokal (Gagal Firebase)');
+            if (successMsg) notify(successMsg + ' (Tersimpan lokal)');
+          }
+          lastSaveTimeRef.current = Date.now();
+          setTimeout(() => { isSavingRef.current = false; }, 2500);
+          return;
         }
         if (!settings.gasUrl) {
           if (successMsg) notify(successMsg);
@@ -684,6 +830,7 @@ const {
 
       // Auto-pull awal saat aplikasi dibuka (termasuk SEBELUM login, agar warga baru langsung bisa login)
       useEffect(() => {
+        if (activeRtId && hasFirebaseRtdb()) return;
         if (!settings.gasUrl) return;
         let cancelled = false;
         (async () => {
@@ -723,7 +870,7 @@ const {
 
       // Auto-poll dari Google Apps Script tiap 25 detik
       useEffect(() => {
-        if (!currentUser || !settings.gasUrl) return;
+        if ((activeRtId && hasFirebaseRtdb()) || !currentUser || !settings.gasUrl) return;
         const timer = setInterval(async () => {
           if (isSavingRef.current || Date.now() - lastSaveTimeRef.current < 8000) return;
           try {
@@ -2219,59 +2366,110 @@ const {
 
       const handleLogin = async (e) => {
         e.preventDefault();
+        const kodeKey = String(loginKodeRt || '').trim().toUpperCase().replace(/\s+/g, '-');
         const uKey = loginUser.trim().toLowerCase();
         const pKey = String(loginPin).trim();
-        let found = (db.users || []).find(
+
+        if (!kodeKey) {
+          setLoginError('Masukkan Kode RT terlebih dahulu.');
+          return;
+        }
+        if (!uKey || !pKey) {
+          setLoginError('Username dan PIN keamanan wajib diisi.');
+          return;
+        }
+
+        // Jalur Utama: Firebase RTDB Multi-RT
+        if (hasFirebaseRtdb()) {
+          setLoginError('Memeriksa Kode RT & akun...');
+          try {
+            await ensureFirebaseAuth();
+            const mapSnap = await firebase.database().ref(`kode_rt_map/${kodeKey}`).once('value');
+            if (!mapSnap.exists()) {
+              setLoginError(`Kode RT "${kodeKey}" tidak ditemukan. Periksa kembali dari pengurus RT.`);
+              return;
+            }
+            const rtId = String(mapSnap.val());
+            const infoSnap = await firebase.database().ref(`rt_info/${rtId}`).once('value');
+            const info = infoSnap.exists() ? infoSnap.val() : null;
+            const blocked = checkRtSubscription(info);
+            if (blocked) {
+              setRtBlockedMsg(blocked);
+              setLoginError(blocked);
+              return;
+            }
+
+            // Ambil data RT; jika RT baru pertama kali dipakai, buatkan data awal otomatis
+            const dataSnap = await firebase.database().ref(`rt_data/${rtId}`).once('value');
+            let rtDb = dataSnap.exists() ? dataSnap.val() : null;
+            if (!rtDb || !Array.isArray(rtDb.users) || rtDb.users.length === 0) {
+              const seedDb = {
+                ...INITIAL_DB,
+                settings: [{
+                  id: 'CFG-01',
+                  appName: 'E-RT DIGITAL',
+                  wilayah: info?.nama_rt || kodeKey,
+                  kodeSurat: kodeKey,
+                  ketuaRt: info?.nama_ketua || 'Ketua RT',
+                  bendaharaRt: 'Bendahara RT',
+                  tarifIuran: 50000,
+                  logoData: '',
+                  qrisData: '',
+                  qrisMerchant: ''
+                }]
+              };
+              await firebase.database().ref(`rt_data/${rtId}`).set(sanitizeForFirebase(seedDb));
+              rtDb = seedDb;
+            }
+
+            const liveUsers = Array.isArray(rtDb.users) ? rtDb.users : [];
+            const found = liveUsers.find(
+              u => String(u.username || '').trim().toLowerCase() === uKey && String(u.pin || '').trim() === pKey
+            );
+            if (!found) {
+              setLoginError('Username atau PIN keamanan tidak cocok untuk RT ini.');
+              return;
+            }
+
+            localStorage.setItem('ert_digital_kode_rt_v3', kodeKey);
+            localStorage.setItem('ert_digital_rt_id_v3', rtId);
+            setActiveRtId(rtId);
+            setActiveRtInfo(info);
+            setRtBlockedMsg('');
+            mergeRemoteDb(rtDb, info);
+            setCurrentUser(found);
+            setLoginError('');
+            setSyncStatus('Firebase Live');
+            return;
+          } catch (err) {
+            setLoginError('Gagal terhubung ke Firebase: ' + (err?.message || 'periksa koneksi & rules'));
+            return;
+          }
+        }
+
+        // Fallback lokal jika Firebase belum dimuat
+        const foundLocal = (db.users || []).find(
           u => String(u.username || '').trim().toLowerCase() === uKey && String(u.pin || '').trim() === pKey
         );
-        if (found) {
-          setCurrentUser(found);
+        if (foundLocal) {
+          setCurrentUser(foundLocal);
           setLoginError('');
           return;
         }
-        // Jika belum ketemu di cache lokal (HP baru install), tarik otomatis dari Google Sheets
-        if (settings.gasUrl) {
-          setLoginError('Memeriksa akun terbaru dari server...');
-          try {
-            const res = await fetch(settings.gasUrl);
-            const json = await res.json();
-            if (json && json.data) {
-              const liveUsers = Array.isArray(json.data.users) && json.data.users.length > 0 ? json.data.users : db.users;
-              setDb(prev => ({
-                ...prev,
-                ...json.data,
-                users: liveUsers,
-                warga: Array.isArray(json.data.warga) && json.data.warga.length > 0 ? json.data.warga.map(w => ({ ...w, tanggal_lahir: normalizeDateInput(w.tanggal_lahir) })) : prev.warga,
-                laporan_warga: Array.isArray(json.data.laporan_warga) ? json.data.laporan_warga : prev.laporan_warga,
-                iuran: Array.isArray(json.data.iuran) ? json.data.iuran : prev.iuran
-              }));
-              if (Array.isArray(json.data.settings) && json.data.settings[0]) {
-                const rc = json.data.settings[0];
-                setSettings(prev => ({
-                  ...prev,
-                  appName: rc.appName || prev.appName,
-                  wilayah: rc.wilayah || prev.wilayah,
-                  kodeSurat: rc.kodeSurat || prev.kodeSurat,
-                  ketuaRt: rc.ketuaRt || prev.ketuaRt,
-                  bendaharaRt: rc.bendaharaRt || prev.bendaharaRt,
-                  tarifIuran: rc.tarifIuran !== undefined && rc.tarifIuran !== '' ? Number(rc.tarifIuran) : prev.tarifIuran,
-                  logoData: rc.logoData !== undefined ? rc.logoData : prev.logoData,
-                  qrisData: rc.qrisData !== undefined ? rc.qrisData : prev.qrisData,
-                  qrisMerchant: rc.qrisMerchant !== undefined ? rc.qrisMerchant : prev.qrisMerchant
-                }));
-              }
-              found = liveUsers.find(
-                u => String(u.username || '').trim().toLowerCase() === uKey && String(u.pin || '').trim() === pKey
-              );
-              if (found) {
-                setCurrentUser(found);
-                setLoginError('');
-                return;
-              }
-            }
-          } catch {}
-        }
         setLoginError('Username atau PIN keamanan tidak cocok.');
+      };
+
+      const handleSwitchRt = () => {
+        setCurrentUser(null);
+        setActiveRtId('');
+        setActiveRtInfo(null);
+        setRtBlockedMsg('');
+        setLoginKodeRt('');
+        try {
+          localStorage.removeItem('ert_digital_session_v3');
+          localStorage.removeItem('ert_digital_rt_id_v3');
+          localStorage.removeItem('ert_digital_kode_rt_v3');
+        } catch {}
       };
 
       const handleLogout = () => {
@@ -2296,7 +2494,7 @@ const {
 
   const app = {
     db, setDb, settings, setSettings, currentUser, setCurrentUser,
-    loginUser, setLoginUser, loginPin, setLoginPin, showLoginPin, setShowLoginPin,
+    loginKodeRt, setLoginKodeRt, activeRtId, activeRtInfo, handleSwitchRt, loginUser, setLoginUser, loginPin, setLoginPin, showLoginPin, setShowLoginPin,
     loginStandby, setLoginStandby, showStandbyInfo, setShowStandbyInfo, loginError, handleLogin,
     activeMenu, setActiveMenu, sidebarOpen, setSidebarOpen, kasTab, setKasTab,
     toast, syncStatus, notifPermission, requestNotifPermission,
@@ -2336,6 +2534,27 @@ const {
     openQrisModal, handleSubmitQrisPayment,
     qrisBuktiData, setQrisBuktiData, qrisBuktiName, setQrisBuktiName, handleQrisBuktiUpload
   };
+
+  if (rtBlockedMsg && currentUser) {
+    return (
+      <div className="min-h-screen login-pattern flex items-center justify-center p-5">
+        <div className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-rose-100 p-7 text-center space-y-4">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+            <Icon name="alert" className="w-7 h-7" />
+          </div>
+          <h1 className="text-xl font-extrabold text-slate-900">Akses RT Dinonaktifkan</h1>
+          <p className="text-sm text-slate-600 leading-relaxed">{rtBlockedMsg}</p>
+          <button
+            type="button"
+            onClick={handleSwitchRt}
+            className="w-full py-3 rounded-full bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm"
+          >
+            Ganti Kode RT / Keluar
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!currentUser) {
     return <LoginPage app={app} />;
