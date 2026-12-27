@@ -1,7 +1,7 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const CACHE_NAME = 'ert-digital-auto-v3';
-const APP_BASE_URL = 'https://rayanputraalmaher-sudo.github.io/E-RT-Digital/';
+const CACHE_NAME = 'ert-digital-multirt-v1';
+const APP_BASE_URL = 'https://adulcraft.github.io/ert-digital-web/';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// Tangani klik notifikasi agar selalu membuka /E-RT-Digital/ (bukan 404 root)
+// Tangani klik notifikasi agar selalu membuka /ert-digital-web/ (bukan 404 root)
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const rawUrl = event.notification?.data?.url || './';
