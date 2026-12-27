@@ -2,7 +2,7 @@ function LoginPage({ app }) {
 
   const {
     db, setDb, settings, setSettings, currentUser, setCurrentUser,
-    loginUser, setLoginUser, loginPin, setLoginPin, showLoginPin, setShowLoginPin,
+    loginKodeRt, setLoginKodeRt, activeRtInfo, loginUser, setLoginUser, loginPin, setLoginPin, showLoginPin, setShowLoginPin,
     loginStandby, setLoginStandby, showStandbyInfo, setShowStandbyInfo, loginError, handleLogin,
     activeMenu, setActiveMenu, sidebarOpen, setSidebarOpen, kasTab, setKasTab,
     toast, syncStatus, notifPermission, requestNotifPermission,
@@ -96,6 +96,30 @@ function LoginPage({ app }) {
 
                 {/* Form Login */}
                 <form onSubmit={handleLogin} className="space-y-4">
+                  <div>
+                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800 mb-1.5">
+                      <Icon name="shield" className="w-4 h-4 text-teal-700" />
+                      <span>Kode RT</span>
+                    </label>
+                    <div className="relative">
+                      <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <Icon name="home" className="w-4 h-4" />
+                      </span>
+                      <input
+                        type="text"
+                        value={loginKodeRt || ''}
+                        onChange={e => setLoginKodeRt(e.target.value.toUpperCase().replace(/\s+/g, '-'))}
+                        placeholder="Contoh: RT-PVWH"
+                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-teal-700/35 bg-white text-sm font-bold tracking-wider uppercase text-slate-800 placeholder:text-slate-400 placeholder:font-normal placeholder:normal-case placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition"
+                      />
+                    </div>
+                    {activeRtInfo && activeRtInfo.nama_rt && (
+                      <p className="text-[11px] font-semibold text-emerald-700 mt-1">
+                        ✓ {activeRtInfo.nama_rt}
+                      </p>
+                    )}
+                  </div>
+
                   <div>
                     <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800 mb-1.5">
                       <Icon name="user" className="w-4 h-4 text-teal-700" />
