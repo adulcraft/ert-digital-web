@@ -21,7 +21,7 @@ const {
             ...INITIAL_DB,
             ...parsed,
             users: Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : INITIAL_DB.users,
-            warga: Array.isArray(parsed.warga) && parsed.warga.length > 0 ? parsed.warga : INITIAL_DB.warga,
+            warga: Array.isArray(parsed.warga) ? parsed.warga : INITIAL_DB.warga,
             laporan_warga: Array.isArray(parsed.laporan_warga) ? parsed.laporan_warga : [],
             iuran: Array.isArray(parsed.iuran) ? parsed.iuran : INITIAL_DB.iuran,
             surat: Array.isArray(parsed.surat) ? parsed.surat : INITIAL_DB.surat,
@@ -2404,14 +2404,35 @@ const {
             let rtDb = dataSnap.exists() ? dataSnap.val() : null;
             if (!rtDb || !Array.isArray(rtDb.users) || rtDb.users.length === 0) {
               const seedDb = {
-                ...INITIAL_DB,
+                users: [
+                  {
+                    id: 'USR-01',
+                    warga_id: '',
+                    username: 'admin_rt',
+                    pin: '123456',
+                    nama: info?.nama_ketua || 'Admin RT',
+                    role: 'ADMIN',
+                    no_kk: '-'
+                  }
+                ],
+                warga: [],
+                laporan_warga: [],
+                iuran: [],
+                transaksi: [],
+                surat: [],
+                pengumuman: [],
+                kegiatan: [],
+                inventaris: [],
+                tamu: [],
+                pengaduan: [],
+                tokens: [],
                 settings: [{
                   id: 'CFG-01',
                   appName: 'E-RT DIGITAL',
                   wilayah: info?.nama_rt || kodeKey,
                   kodeSurat: kodeKey,
                   ketuaRt: info?.nama_ketua || 'Ketua RT',
-                  bendaharaRt: 'Bendahara RT',
+                  bendaharaRt: '',
                   tarifIuran: 50000,
                   logoData: '',
                   qrisData: '',
