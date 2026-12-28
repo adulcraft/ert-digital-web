@@ -1,4 +1,3 @@
-```javascript
 function Modals({ app }) {
 
   const {
@@ -1482,4 +1481,21 @@ function Modals({ app }) {
                     className={`w-full py-2.5 rounded-xl font-extrabold text-xs text-white transition ${
                       validSelected.length === 0
                         ? 'bg-slate-300 cursor-not-allowed'
-                        : 'bg-teal-700 hover:bg-teal
+                        : 'bg-teal-700 hover:bg-teal-800 shadow-sm'
+                    }`}
+                  >
+                    Saya Sudah Bayar • Catat ke Kartu Iuran
+                  </button>
+                  <p className="text-[10px] text-slate-500 text-center">
+                    Setelah dikonfirmasi, bulan terpilih otomatis tercentang di Kartu Iuran, tercatat di Buku Kas, dan notifikasi dikirim ke Admin/Bendahara untuk verifikasi mutasi.
+                  </p>
+                </form>
+              </div>
+            );
+          })()}
+
+      </>
+  );
+}
+window.ERT = window.ERT || {};
+window.ERT.Modals = Modals;
