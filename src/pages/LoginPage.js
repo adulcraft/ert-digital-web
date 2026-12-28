@@ -7,7 +7,7 @@ function LoginPage({ app }) {
 
   const SERVICE_WA = '6281298352951';
   const SERVICE_WA_DISPLAY = '0812-9835-2951';
-  const SERVICE_EMAIL = 'rt009rw012@gmail.com';
+  const SERVICE_HANDLE = '@doelcraft';
 
   const makeSuggestedCode = () => {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -116,7 +116,7 @@ function LoginPage({ app }) {
                     {settings.appName || 'E-RT DIGITAL'}
                   </h1>
                   <p className="text-[13px] font-semibold text-slate-600 mt-1">
-                    Sistem Informasi &amp; Pelayanan Warga {settings.wilayah}
+                    Sistem Informasi &amp; Pelayanan Warga{activeRtInfo?.nama_rt ? ` ${activeRtInfo.nama_rt}` : ''}
                   </p>
                 </div>
 
@@ -308,12 +308,16 @@ function LoginPage({ app }) {
                 </div>
 
                 {/* Footer Bawah Kartu */}
-                <div className="mt-6 pt-4 border-t border-slate-200/80 flex items-center justify-between text-[11px] font-semibold text-slate-600">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                    {settings.wilayah}
-                  </span>
-                  <span className="h-3.5 w-px bg-slate-300" />
+                <div className="mt-6 pt-4 border-t border-slate-200/80 flex items-center justify-center gap-3 flex-wrap text-[11px] font-semibold text-slate-600">
+                  {activeRtInfo?.nama_rt ? (
+                    <>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                        {activeRtInfo.nama_rt}
+                      </span>
+                      <span className="h-3.5 w-px bg-slate-300" />
+                    </>
+                  ) : null}
                   <span className="inline-flex items-center gap-1">
                     <Icon name="shield" className="w-3.5 h-3.5 text-teal-700" />
                     Data Warga Terlindungi
@@ -399,7 +403,7 @@ function LoginPage({ app }) {
                     </button>
 
                     <p className="text-[10.5px] text-center text-slate-500 pt-1">
-                      Kontak layanan: <strong>{SERVICE_WA_DISPLAY}</strong> • {SERVICE_EMAIL}
+                      Kontak layanan: <strong>{SERVICE_WA_DISPLAY}</strong> • <strong>{SERVICE_HANDLE}</strong>
                     </p>
                   </form>
                 </div>
