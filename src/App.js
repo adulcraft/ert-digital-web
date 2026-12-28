@@ -2518,8 +2518,13 @@ const {
       };
 
       const handleLogout = () => {
+        const wasDemo = isDemoMode;
         setIsDemoMode(false);
         setCurrentUser(null);
+        if (wasDemo) {
+          setActiveRtInfo(null);
+          setSettings(prev => ({ ...prev, wilayah: String(prev.wilayah || '').replace(/\s*\(Demo\)/i, '') || 'Multi-RT' }));
+        }
         try { localStorage.removeItem('ert_digital_session_v3'); } catch {}
       };
 
