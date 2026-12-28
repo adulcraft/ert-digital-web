@@ -47,7 +47,7 @@ const {
         logoData: '',
         qrisData: '',
         qrisMerchant: '',
-        gasUrl: 'https://script.google.com/macros/s/AKfycbxp6mHoLv96ACeLXPdskh2aVgKBpG6J6BcyuHDONQwj6dpfgF4XNKpu3yTADqaxC5FMbQ/exec'
+        gasUrl: ''
       };
 
       const [settings, setSettings] = useState(() => {
@@ -835,7 +835,7 @@ const {
 
       // Auto-pull awal saat aplikasi dibuka (termasuk SEBELUM login, agar warga baru langsung bisa login)
       useEffect(() => {
-        if (activeRtId && hasFirebaseRtdb()) return;
+        if (isDemoMode || (activeRtId && hasFirebaseRtdb())) return;
         if (!settings.gasUrl) return;
         let cancelled = false;
         (async () => {
@@ -871,11 +871,11 @@ const {
           } catch {}
         })();
         return () => { cancelled = true; };
-      }, [settings.gasUrl]);
+      }, [settings.gasUrl, activeRtId, isDemoMode]);
 
       // Auto-poll dari Google Apps Script tiap 25 detik
       useEffect(() => {
-        if ((activeRtId && hasFirebaseRtdb()) || !currentUser || !settings.gasUrl) return;
+        if (isDemoMode || (activeRtId && hasFirebaseRtdb()) || !currentUser || !settings.gasUrl) return;
         const timer = setInterval(async () => {
           if (isSavingRef.current || Date.now() - lastSaveTimeRef.current < 8000) return;
           try {
@@ -910,7 +910,7 @@ const {
           } catch {}
         }, 25000);
         return () => clearInterval(timer);
-      }, [currentUser, settings.gasUrl]);
+      }, [currentUser, settings.gasUrl, activeRtId, isDemoMode]);
 
       const markMenuAsSeen = (menuId) => {
         if (!currentUser) return;
@@ -2320,6 +2320,10 @@ const {
       };
 
       const pullFromGas = async () => {
+        if (isDemoMode) {
+          notify('Mode Demo hanya memakai data simulasi lokal.');
+          return;
+        }
         if (!settings.gasUrl) {
           notify('Masukkan URL Web App Google Apps Script (/exec) terlebih dahulu.');
           return;
@@ -2497,7 +2501,8 @@ const {
           wilayah: 'RT 009 / RW 012 (Demo)',
           ketuaRt: 'Purnomo Budi',
           bendaharaRt: 'Abdul Hadi Saputra, SH',
-          tarifIuran: 50000
+          tarifIuran: 50000,
+          gasUrl: ''
         }));
         setSyncStatus('Mode Demo');
         setLoginError('');
