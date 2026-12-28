@@ -108,6 +108,7 @@ const {
       });
       const [activeRtInfo, setActiveRtInfo] = useState(null);
       const [rtBlockedMsg, setRtBlockedMsg] = useState('');
+      const [isDemoMode, setIsDemoMode] = useState(false);
       const fbListenerRef = useRef(null);
 
       const [activeMenu, setActiveMenu] = useState('kas');
@@ -178,7 +179,7 @@ const {
       const [newTrx, setNewTrx] = useState({ tanggal: '2026-12-08', tipe: 'MASUK', kategori: 'Iuran Warga', keterangan: '', jumlah: '' });
 
       useEffect(() => {
-        try { localStorage.setItem('ert_digital_db_v3', JSON.stringify(db)); } catch {}
+        if (!isDemoMode) { try { localStorage.setItem('ert_digital_db_v3', JSON.stringify(db)); } catch {} }
       }, [db]);
 
       useEffect(() => {
@@ -722,6 +723,10 @@ const {
       const pushDbSnapshot = async (nextDb, successMsg, notifInfo = null, pushPayload = null) => {
         if (notifInfo) {
           triggerBrowserNotif(notifInfo.title, notifInfo.body, notifInfo.url || './');
+        }
+        if (isDemoMode) {
+          if (successMsg) notify(successMsg + ' (Mode Demo — hanya simulasi lokal)');
+          return;
         }
         if (activeRtId && hasFirebaseRtdb()) {
           isSavingRef.current = true;
@@ -2480,6 +2485,25 @@ const {
         setLoginError('Username atau PIN keamanan tidak cocok.');
       };
 
+      const handleEnterDemo = () => {
+        setIsDemoMode(true);
+        setActiveRtId('');
+        setActiveRtInfo({ nama_rt: 'RT 009 / RW 012 (Mode Demo)' });
+        setRtBlockedMsg('');
+        setDb(INITIAL_DB);
+        setSettings(prev => ({
+          ...prev,
+          appName: 'E-RT DIGITAL',
+          wilayah: 'RT 009 / RW 012 (Demo)',
+          ketuaRt: 'Purnomo Budi',
+          bendaharaRt: 'Abdul Hadi Saputra, SH',
+          tarifIuran: 50000
+        }));
+        setSyncStatus('Mode Demo');
+        setLoginError('');
+        setCurrentUser(INITIAL_DB.users[0]);
+      };
+
       const handleSwitchRt = () => {
         setCurrentUser(null);
         setActiveRtId('');
@@ -2494,6 +2518,7 @@ const {
       };
 
       const handleLogout = () => {
+        setIsDemoMode(false);
         setCurrentUser(null);
         try { localStorage.removeItem('ert_digital_session_v3'); } catch {}
       };
@@ -2516,7 +2541,7 @@ const {
   const app = {
     db, setDb, settings, setSettings, currentUser, setCurrentUser,
     loginKodeRt, setLoginKodeRt, activeRtId, activeRtInfo, handleSwitchRt, loginUser, setLoginUser, loginPin, setLoginPin, showLoginPin, setShowLoginPin,
-    loginStandby, setLoginStandby, showStandbyInfo, setShowStandbyInfo, loginError, handleLogin,
+    loginStandby, setLoginStandby, showStandbyInfo, setShowStandbyInfo, loginError, handleLogin, handleEnterDemo, isDemoMode,
     activeMenu, setActiveMenu, sidebarOpen, setSidebarOpen, kasTab, setKasTab,
     toast, syncStatus, notifPermission, requestNotifPermission,
     isAdmin, isWarga, canManageFinance, canManageAdmin, canManageInventory,
