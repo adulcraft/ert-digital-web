@@ -3,7 +3,7 @@ function LoginPage({ app }) {
   const {
     db, setDb, settings, setSettings, currentUser, setCurrentUser,
     loginKodeRt, setLoginKodeRt, activeRtInfo, loginUser, setLoginUser, loginPin, setLoginPin, showLoginPin, setShowLoginPin,
-    loginStandby, setLoginStandby, showStandbyInfo, setShowStandbyInfo, loginError, handleLogin,
+    loginStandby, setLoginStandby, showStandbyInfo, setShowStandbyInfo, loginError, handleLogin, handleEnterDemo,
     activeMenu, setActiveMenu, sidebarOpen, setSidebarOpen, kasTab, setKasTab,
     toast, syncStatus, notifPermission, requestNotifPermission,
     isAdmin, isWarga, canManageFinance, canManageAdmin, canManageInventory,
@@ -230,6 +230,21 @@ function LoginPage({ app }) {
                     </span>
                   </button>
                 </form>
+
+                {/* Tombol Coba Demo + Info Belum Punya Kode RT */}
+                <div className="mt-4 space-y-2.5 text-center">
+                  <button
+                    type="button"
+                    onClick={handleEnterDemo}
+                    className="w-full py-2.5 px-4 rounded-full border border-teal-600/40 bg-teal-50/70 hover:bg-teal-100/80 text-teal-800 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.99]"
+                  >
+                    <Icon name="eye" className="w-4 h-4" />
+                    <span>Coba Akun Demo (Lihat Fitur Aplikasi)</span>
+                  </button>
+                  <p className="text-[11px] text-slate-500 leading-snug">
+                    Belum punya Kode RT? Hubungi pengurus RT Anda atau penyedia layanan untuk mengaktifkan akses RT baru.
+                  </p>
+                </div>
 
                 {/* Footer Bawah Kartu */}
                 <div className="mt-6 pt-4 border-t border-slate-200/80 flex items-center justify-between text-[11px] font-semibold text-slate-600">
