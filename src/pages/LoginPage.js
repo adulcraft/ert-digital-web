@@ -1,4 +1,49 @@
 function LoginPage({ app }) {
+  const [trialOpen, setTrialOpen] = React.useState(false);
+  const [trialNamaRt, setTrialNamaRt] = React.useState('');
+  const [trialKetua, setTrialKetua] = React.useState('');
+  const [trialWa, setTrialWa] = React.useState('');
+  const [trialCopied, setTrialCopied] = React.useState(false);
+
+  const SERVICE_WA = '6281298352951';
+  const SERVICE_WA_DISPLAY = '0812-9835-2951';
+  const SERVICE_EMAIL = 'rt009rw012@gmail.com';
+
+  const makeSuggestedCode = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = '';
+    for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return 'RT-' + s;
+  };
+
+  const buildTrialMessage = () => {
+    const kodeUsulan = makeSuggestedCode();
+    return `Halo Admin E-RT Digital, saya ingin mendaftar *Uji Coba 14 Hari Gratis*:\n\n` +
+      `Nama RT/Wilayah: ${trialNamaRt.trim() || '-'}\n` +
+      `Nama Ketua/Pengurus: ${trialKetua.trim() || '-'}\n` +
+      `No. WhatsApp: ${trialWa.trim() || '-'}\n` +
+      `Usulan Kode RT: ${kodeUsulan}\n\n` +
+      `Mohon dibantu aktivasi Kode RT dan panduan awal. Terima kasih.`;
+  };
+
+  const handleSubmitTrialWa = (e) => {
+    e.preventDefault();
+    const msg = buildTrialMessage();
+    const url = `https://wa.me/${SERVICE_WA}?text=${encodeURIComponent(msg)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleCopyTrialMsg = async () => {
+    const msg = buildTrialMessage();
+    try {
+      await navigator.clipboard.writeText(msg);
+      setTrialCopied(true);
+      setTimeout(() => setTrialCopied(false), 2500);
+    } catch {
+      window.prompt('Salin pesan pengajuan berikut:', msg);
+    }
+  };
+
 
   const {
     db, setDb, settings, setSettings, currentUser, setCurrentUser,
@@ -241,8 +286,24 @@ function LoginPage({ app }) {
                     <Icon name="eye" className="w-4 h-4" />
                     <span>Coba Akun Demo (Lihat Fitur Aplikasi)</span>
                   </button>
-                  <p className="text-[11px] text-slate-500 leading-snug">
-                    Belum punya Kode RT? Hubungi pengurus RT Anda atau penyedia layanan untuk mengaktifkan akses RT baru.
+                  <button
+                    type="button"
+                    onClick={() => setTrialOpen(true)}
+                    className="w-full py-2.5 px-4 rounded-full border border-emerald-600/35 bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-900 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.99]"
+                  >
+                    <Icon name="shield" className="w-4 h-4 text-emerald-700" />
+                    <span>Daftar RT Baru (Uji Coba 14 Hari Gratis)</span>
+                  </button>
+                  <p className="text-[10.5px] text-slate-500 leading-snug">
+                    Belum punya Kode RT? Daftar uji coba di atas atau hubungi WhatsApp{' '}
+                    <a
+                      href={`https://wa.me/${SERVICE_WA}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-teal-700 hover:underline"
+                    >
+                      {SERVICE_WA_DISPLAY}
+                    </a>
                   </p>
                 </div>
 
@@ -260,6 +321,90 @@ function LoginPage({ app }) {
                 </div>
               </div>
             </div>
+
+            {/* Modal Daftar RT Baru (Uji Coba 14 Hari Gratis) */}
+            {trialOpen && (
+              <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+                <div className="w-full max-w-[400px] bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
+                  <div className="px-5 py-4 bg-gradient-to-r from-teal-700 to-emerald-600 text-white flex items-center justify-between">
+                    <div>
+                      <h2 className="text-base font-extrabold leading-tight">Daftar RT Baru</h2>
+                      <p className="text-[11px] text-teal-50/90 mt-0.5">Uji coba gratis 14 hari penuh</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setTrialOpen(false)}
+                      className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center"
+                      aria-label="Tutup"
+                    >
+                      <Icon name="close" className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleSubmitTrialWa} className="p-5 space-y-3.5 text-left">
+                    <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-[11.5px] text-emerald-900 leading-relaxed">
+                      Dapatkan <strong>Kode RT khusus</strong> dan ruang data terpisah untuk lingkungan Anda.
+                      Gratis <strong>14 hari pertama</strong>—setelah masa uji coba, aktivasi lanjutan dilakukan melalui penyedia layanan.
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Nama RT / Wilayah *</label>
+                      <input
+                        type="text"
+                        required
+                        value={trialNamaRt}
+                        onChange={e => setTrialNamaRt(e.target.value)}
+                        placeholder="Contoh: RT 005 RW 003 Taman Asri"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Nama Ketua RT / Pengurus *</label>
+                      <input
+                        type="text"
+                        required
+                        value={trialKetua}
+                        onChange={e => setTrialKetua(e.target.value)}
+                        placeholder="Contoh: Bpk. Hendra"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">No. WhatsApp Anda *</label>
+                      <input
+                        type="tel"
+                        required
+                        value={trialWa}
+                        onChange={e => setTrialWa(e.target.value)}
+                        placeholder="Contoh: 0812xxxxxxxx"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="w-full py-3 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition active:scale-[0.99]"
+                    >
+                      <span>Kirim Pengajuan via WhatsApp</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyTrialMsg}
+                      className="w-full py-2.5 px-4 rounded-full border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs transition"
+                    >
+                      {trialCopied ? '✓ Pesan Pengajuan Disalin!' : 'Salin Pesan Pengajuan'}
+                    </button>
+
+                    <p className="text-[10.5px] text-center text-slate-500 pt-1">
+                      Kontak layanan: <strong>{SERVICE_WA_DISPLAY}</strong> • {SERVICE_EMAIL}
+                    </p>
+                  </form>
+                </div>
+              </div>
+            )}
           </div>
 
   );
