@@ -1,57 +1,171 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kebijakan Privasi — E-RT Digital</title>
   <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #475569;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #f8fafc;
-      color: #1e293b;
-      line-height: 1.7;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
     }
-    .wrap {
-      max-width: 780px;
-      margin: 32px auto;
-      padding: 28px 24px;
-      background: #fff;
-      border-radius: 14px;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 2.5rem 1.25rem;
+      text-align: center;
     }
-    h1 { color: #0f766e; margin-top: 0; font-size: 24px; }
-    h2 { color: #0f172a; font-size: 17px; margin-top: 24px; }
-    p, li { font-size: 14.5px; color: #334155; }
-    .meta { font-size: 12.5px; color: #64748b; margin-bottom: 18px; }
+    header h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.75rem;
+    }
+    header p {
+      margin: 0;
+      opacity: 0.92;
+      font-size: 0.95rem;
+    }
+    main {
+      max-width: 820px;
+      margin: 1.5rem auto 3rem;
+      padding: 0 1rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.15rem;
+      color: var(--primary-dark);
+    }
+    p, li {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    ul {
+      padding-left: 1.25rem;
+      margin: 0.5rem 0 0;
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+    .meta-item {
+      background: #f1f5f9;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .meta-item strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 0.15rem;
+    }
+    a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 0 1rem 2rem;
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>Kebijakan Privasi — E-RT Digital</h1>
-    <div class="meta">Terakhir diperbarui: 28 Desember 2026</div>
+  <header>
+    <h1>Kebijakan Privasi</h1>
+    <p>Aplikasi E-RT Digital (com.ertdigital.app) — Diperbarui 29 Desember 2026</p>
+  </header>
 
-    <p><strong>E-RT Digital</strong> menghormati privasi seluruh pengurus RT dan warga pengguna aplikasi. Kebijakan ini menjelaskan data apa saja yang dikumpulkan, bagaimana data tersebut digunakan, serta hak pengguna atas datanya.</p>
+  <main>
+    <section class="card">
+      <h2>1. Tentang Aplikasi</h2>
+      <p>
+        <strong>E-RT Digital</strong> adalah aplikasi manajemen lingkungan Rukun Tetangga (RT) yang dikembangkan oleh
+        <strong>@doelcraft</strong> untuk membantu pengurus RT dan warga mengelola administrasi, data warga, iuran,
+        kas, surat pengantar, serta pengumuman lingkungan secara digital.
+      </p>
+      <div class="meta">
+        <div class="meta-item">
+          <strong>Nama Paket</strong>
+          com.ertdigital.app
+        </div>
+        <div class="meta-item">
+          <strong>Pengembang</strong>
+          @doelcraft (Abdul Hadi Saputra)
+        </div>
+        <div class="meta-item">
+          <strong>Kontak Layanan</strong>
+          <a href="https://wa.me/6281298352951">0812-9835-2951 (WhatsApp)</a>
+        </div>
+      </div>
+    </section>
 
-    <h2>1. Data yang Dikumpulkan</h2>
-    <ul>
-      <li>Data kependudukan dasar yang dimasukkan oleh pengurus atau warga sendiri: nama lengkap, nomor KK/NIK (opsional sesuai kebijakan RT), tempat/tanggal lahir, alamat domisili, dan nomor telepon/WhatsApp.</li>
-      <li>Data operasional RT: catatan iuran, kas RT, pengajuan surat, pengumuman, agenda kegiatan, inventaris, buku tamu, dan pengaduan warga.</li>
-      <li>Data akun login: Kode RT, username, dan PIN keamanan.</li>
-      <li>Foto profil atau lampiran dokumen/bukti pembayaran QRIS yang diunggah secara sukarela oleh pengguna.</li>
-    </ul>
+    <section class="card">
+      <h2>2. Data yang Kami Kumpulkan</h2>
+      <p>Tergantung fitur yang digunakan oleh pengurus RT dan warga, aplikasi dapat menyimpan dan memproses data berikut:</p>
+      <ul>
+        <li><strong>Informasi Akun &amp; Identitas:</strong> nama lengkap, email (untuk login pengurus/admin), dan kode RT/lingkungan.</li>
+        <li><strong>Data Administrasi Warga:</strong> nama warga, nomor rumah/blok, nomor telepon/WhatsApp, serta catatan administrasi RT yang diinput oleh pengurus RT terkait.</li>
+        <li><strong>Data Keuangan &amp; Iuran Lingkungan:</strong> catatan pembayaran iuran warga, pemasukan, pengeluaran, dan rekap kas RT.</li>
+        <li><strong>Notifikasi:</strong> izin notifikasi perangkat (<code>POST_NOTIFICATIONS</code>) digunakan hanya untuk menampilkan pengumuman atau informasi penting dari pengurus RT.</li>
+      </ul>
+      <p>
+        Aplikasi ini <strong>tidak</strong> menampilkan iklan pihak ketiga, <strong>tidak</strong> menjual data pengguna,
+        dan <strong>tidak</strong> mengakses lokasi GPS, kamera, atau mikrofon di luar kebutuhan input manual pengguna.
+      </p>
+    </section>
 
-    <h2>2. Penggunaan Data</h2>
-    <p>Seluruh data hanya digunakan untuk keperluan administrasi internal masing-masing lingkungan RT yang terdaftar, meliputi pengelolaan warga, transparansi kas dan iuran, layanan surat pengantar, komunikasi pengumuman, dan penanganan pengaduan.</p>
+    <section class="card">
+      <h2>3. Penggunaan dan Penyimpanan Data</h2>
+      <ul>
+        <li>Data disimpan secara aman menggunakan layanan <strong>Google Firebase (Realtime Database &amp; Authentication)</strong> pada server wilayah <code>asia-southeast1</code> dengan enkripsi koneksi HTTPS/TLS.</li>
+        <li>Setiap data RT dipisahkan berdasarkan identitas/kode RT sehingga pengurus dan warga hanya dapat mengakses data lingkungan RT masing-masing sesuai hak aksesnya.</li>
+        <li>Data hanya digunakan untuk menjalankan operasional aplikasi E-RT Digital dan tidak dibagikan kepada pihak ketiga untuk tujuan pemasaran.</li>
+      </ul>
+    </section>
 
-    <h2>3. Penyimpanan &amp; Pemisahan Data</h2>
-    <p>Data disimpan secara aman menggunakan layanan <strong>Google Firebase Realtime Database</strong> dengan koneksi terenkripsi (HTTPS). Setiap RT memiliki ruang data terpisah berdasarkan Kode RT masing-masing sehingga data antar-RT tidak saling bercampur.</p>
+    <section class="card">
+      <h2>4. Hak Pengguna &amp; Penghapusan Data</h2>
+      <p>
+        Pengguna atau pengurus RT berhak meminta pembaruan maupun penghapusan data akun dan data lingkungan RT mereka kapan saja
+        dengan menghubungi kami melalui WhatsApp di <a href="https://wa.me/6281298352951">0812-9835-2951</a> atau email
+        <a href="mailto:adoelcraft@gmail.com">adoelcraft@gmail.com</a>. Permintaan penghapusan akan diproses maksimal dalam 7 hari kerja.
+      </p>
+    </section>
 
-    <h2>4. Berbagi Data ke Pihak Ketiga</h2>
-    <p>Kami <strong>tidak menjual, menyewakan, atau memperdagangkan</strong> data pribadi warga kepada pihak ketiga. Data hanya diproses melalui infrastruktur pendukung seperti Google Firebase dan OneSignal (untuk notifikasi) sesuai kebutuhan teknis aplikasi.</p>
+    <section class="card">
+      <h2>5. Perubahan Kebijakan Privasi</h2>
+      <p>
+        Kebijakan privasi ini dapat diperbarui sewaktu-waktu untuk menyesuaikan fitur aplikasi atau persyaratan Google Play Store.
+        Perubahan terbaru akan ditampilkan pada halaman ini beserta tanggal pembaruannya.
+      </p>
+    </section>
+  </main>
 
-    <h2>5. Penghapusan Data &amp; Kontak</h2>
-    <p>Warga dapat meminta perubahan atau penghapusan data melalui pengurus RT masing-masing. Untuk pertanyaan privasi atau permintaan penghapusan data akun secara menyeluruh, silakan hubungi pengelola aplikasi melalui email: <strong>rt009rw012@gmail.com</strong>.</p>
-  </div>
+  <footer>
+    Penyedia Layanan: 081298352951 | @doelcraft
+  </footer>
 </body>
 </html>
